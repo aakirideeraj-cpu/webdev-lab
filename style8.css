@@ -1,0 +1,17 @@
+h1{
+    text-align: center;
+}
+.navbar ul{
+    background-color: tomato;
+    overflow: hidden;
+}
+.navbar a{
+    color: beige;
+    padding: 10px;
+    display: block;
+    text-align: center;
+    text-decoration: none;
+}
+.navbar a:hover{
+    background-color: gray;
+}

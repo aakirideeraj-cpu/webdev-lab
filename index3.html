@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Transport Fuel Monitoring System</title>
+
+<style>
+body { font-family: Arial; background: #eef2f7; padding: 20px; }
+.dashboard { display: flex; gap: 20px; margin-bottom: 20px; }
+.card { background: white; padding: 15px; border-radius: 8px; width: 200px; }
+table { width: 100%; border-collapse: collapse; background: white; }
+th, td { padding: 10px; border: 1px solid #ddd; text-align: center; }
+th { background: #2c3e50; color: white; }
+input, button { padding: 8px; margin: 5px; }
+button { background: #2c3e50; color: white; border: none; cursor: pointer; }
+</style>
+</head>
+
+<body>
+
+<h1>Bus Fuel Monitoring Dashboard</h1>
+
+<div class="dashboard">
+  <div class="card">
+    <h3>Total Distance</h3>
+    <p id="totalDistance">0 km</p>
+  </div>
+
+  <div class="card">
+    <h3>Total Fuel Used</h3>
+    <p id="totalFuel">0 L</p>
+  </div>
+
+  <div class="card">
+    <h3>Average Mileage</h3>
+    <p id="avgMileage">0 km/L</p>
+  </div>
+</div>
+
+<h3>GPS Trip Tracking</h3>
+<button onclick="startTracking()">Start Trip</button>
+<button onclick="stopTracking()">Stop Trip</button>
+<p>Trip Distance: <span id="gpsDistance">0</span> km</p>
+
+<h3>Add Trip Record</h3>
+<input id="bus" placeholder="Bus Number">
+<input id="fuel" type="number" placeholder="Fuel Used (L)">
+<button onclick="addRecord()">Save Trip</button>
+
+<h3>Trip Records</h3>
+<table>
+<thead>
+<tr>
+<th>Bus</th>
+<th>Distance</th>
+<th>Fuel</th>
+<th>Mileage</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="records"></tbody>
+</table>
+
+<script>
+let records = JSON.parse(localStorage.getItem("busRecords")) || [];
+
+let watchID;
+let lastPosition = null;
+let tripDistance = 0;
+
+function startTracking() {
+  tripDistance = 0;
+  lastPosition = null;
+  watchID = navigator.geolocation.watchPosition(updatePosition);
+}
+
+function stopTracking() {
+  navigator.geolocation.clearWatch(watchID);
+}
+
+function updatePosition(position) {
+  let lat = position.coords.latitude;
+  let lon = position.coords.longitude;
+
+  if (lastPosition) {
+    let d = calculateDistance(
+      lastPosition.lat,
+      lastPosition.lon,
+      lat,
+      lon
+    );
+    tripDistance += d;
+    document.getElementById("gpsDistance").innerText =
+      tripDistance.toFixed(2);
+  }
+
+  lastPosition = { lat, lon };
+}
+
+function calculateDistance(lat1, lon1, lat2, lon2) {
+  let R = 6371;
+  let dLat = (lat2 - lat1) * Math.PI / 180;
+  let dLon = (lon2 - lon1) * Math.PI / 180;
+
+  let a =
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1*Math.PI/180) *
+    Math.cos(lat2*Math.PI/180) *
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+
+  let c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+function saveData() {
+  localStorage.setItem("busRecords", JSON.stringify(records));
+}
+
+function updateDashboard() {
+  let totalDistance = 0;
+  let totalFuel = 0;
+
+  records.forEach(r => {
+    totalDistance += r.distance;
+    totalFuel += r.fuel;
+  });
+
+  let avgMileage = totalFuel > 0 ? (totalDistance / totalFuel).toFixed(2) : 0;
+
+  document.getElementById("totalDistance").innerText = totalDistance + " km";
+  document.getElementById("totalFuel").innerText = totalFuel + " L";
+  document.getElementById("avgMileage").innerText = avgMileage + " km/L";
+}
+
+function renderTable() {
+  let table = document.getElementById("records");
+  table.innerHTML = "";
+
+  records.forEach((r, index) => {
+    table.innerHTML += `
+      <tr>
+        <td>${r.bus}</td>
+        <td>${r.distance}</td>
+        <td>${r.fuel}</td>
+        <td>${r.mileage} km/L</td>
+        <td><button onclick="deleteRecord(${index})">Delete</button></td>
+      </tr>
+    `;
+  });
+
+  updateDashboard();
+}
+
+function addRecord() {
+  let bus = document.getElementById("bus").value;
+  let fuel = parseFloat(document.getElementById("fuel").value);
+
+  if (!bus || !fuel) {
+    alert("Enter bus number and fuel used");
+    return;
+  }
+
+  let mileage = (tripDistance / fuel).toFixed(2);
+
+  records.push({
+    bus,
+    distance: parseFloat(tripDistance.toFixed(2)),
+    fuel,
+    mileage
+  });
+
+  saveData();
+  renderTable();
+
+  tripDistance = 0;
+  document.getElementById("gpsDistance").innerText = "0";
+  document.getElementById("bus").value = "";
+  document.getElementById("fuel").value = "";
+}
+
+function deleteRecord(index) {
+  records.splice(index, 1);
+  saveData();
+  renderTable();
+}
+
+renderTable();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,37 @@
+*{
+    box-sizing: border-box
+}
+body{
+    margin:0;
+}
+header{
+    background-color: gray;
+    text-align: center;
+    padding: 25px;
+}
+.navbar{
+    background-color: black;
+    height:50px;
+}
+aside{
+    width: 20%;
+    float:left;
+    padding: 25px;
+}
+section{
+    width: 40%;
+    float:left;
+    padding: 25px;
+}
+article{
+    width: 20%;
+    float:left;
+    padding: 25px;
+}
+footer{
+    background-color: gray;
+    text-align: center;
+    padding: 25px;
+    display:  block;
+    clear: both;
+}
